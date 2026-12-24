@@ -1,0 +1,12 @@
+apikey/
+docs/
+output/
+tmp/
+node_modules/
+data/
+.env
+.env.*
+!.env.example
+*.sqlite*
+__pycache__/
+*.pyc

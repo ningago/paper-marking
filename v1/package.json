@@ -1,0 +1,6 @@
+{
+  "name": "paper-marking-v1", "private": true, "type": "module", "version": "0.1.0",
+  "engines": {"node": ">=24.14.0"},
+  "scripts": {"start":"node --env-file-if-exists=.env server.mjs", "test":"node --test test/*.test.mjs"},
+  "dependencies": {"katex":"0.19.1", "pdfjs-dist":"6.5.438"}
+}
