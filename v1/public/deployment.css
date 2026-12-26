@@ -1,0 +1,20 @@
+#rail .logo strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.deploy-row{display:grid;align-items:center;grid-template-columns:30px 1fr auto;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.deploy-row small,.admin-content form>small{display:block;margin-top:4px}
+.deploy-icon{display:grid;place-items:center;background:#fff2d6;color:#a35b03;width:29px;height:29px;border-radius:50%;font-weight:bold}
+.deploy-icon.ok{color:#087967;background:#e2f8ef}
+.deploy-welcome{border-left:4px solid var(--green)}
+.deploy-welcome h2{font-size:23px;margin:8px 0}
+.deploy-welcome .u-bar{margin-bottom:0}
+#setup details,.admin-content details,#edit-question details{margin-top:16px}
+#setup summary,.admin-content summary,#edit-question summary{cursor:pointer;color:var(--green)}
+#edit-question textarea{width:100%;resize:vertical;padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:8px}
+#mode-note{display:block;margin:12px 0}
+#quick-setup,#site-settings{max-width:none}
+#quick-setup label{margin-top:8px}
+#quick-setup small{overflow-wrap:anywhere}
+.admin-content .card+.card{margin-top:18px}
+#lib-paper{max-width:100%}
+.admin-content .u-bar input[type=file]{min-width:0}
+#question-list td:nth-child(2){max-width:320px}
+@media(max-width:1250px){.u-tabs button[data-manage]{padding:10px 6px;font-size:13px}}

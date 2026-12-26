@@ -1,0 +1,10 @@
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {evaluatePilot,markdown} from '../evaluation/pilot.mjs';
+const dir=new URL('../../output/pilot-D/',import.meta.url);
+const report=evaluatePilot();
+mkdirSync(dir,{recursive:true});
+writeFileSync(new URL('report.json',dir),JSON.stringify(report,null,2)+'\n');
+writeFileSync(new URL('report.md',dir),markdown(report));
+console.log(fileURLToPath(dir),report.ok?'PASS':'FAIL');
+if(!report.ok)process.exitCode=1;

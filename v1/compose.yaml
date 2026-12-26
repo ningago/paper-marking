@@ -1,0 +1,13 @@
+services:
+  zhijuan:
+    build: .
+    ports:
+      - "127.0.0.1:3210:3210"
+    environment:
+      HOST: "0.0.0.0"
+      PM_CONTAINER: local
+    volumes:
+      - zhijuan-data:/opt/zhijuan/data
+    init: true
+volumes:
+  zhijuan-data:

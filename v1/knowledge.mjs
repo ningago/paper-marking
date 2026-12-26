@@ -1,7 +1,10 @@
+import {optionScore} from './scoring/objective.mjs';
+import {scoreSheet} from './scoring/index.mjs';
 import {readFileSync,existsSync} from 'node:fs';
-import {requireThat} from './store.mjs';
+import {digest,requireThat} from './store.mjs';
 
-// The client can choose a paper, never supply reference material as knowledge-base data.
+export {optionScore};
+
 const guidance={
   '集合与逻辑':'核对全集、端点及充分必要方向。',
   '复数':'核对实虚部、共轭关系和模的非负性。',
@@ -35,8 +38,12 @@ export function classify(text,{idf,centers}){
   const [[topic,top],[,next]]=scores;
   return top>=.12&&top-next>=.035?topic:null;
 }
+// The client can choose a paper, never supply reference material as knowledge-base data.
 export function library(file=new URL('./data/national.json',import.meta.url)){
   const kb=file&&existsSync(file)?JSON.parse(readFileSync(file,'utf8')):null;
+  return fromData(kb);
+}
+export function fromData(kb){
   if(kb&&(kb.schema!==1||kb.scope!=='national-math'||!Array.isArray(kb.papers)))throw Error('请重新构建全国卷数学库');
   const papers=kb?.papers||[];
   const catalog=papers.map(({id,title,questions})=>({id,title,size:questions.length,keys:questions.filter(q=>q.answer).length,slots:questions.filter(q=>q.answer).map(q=>({n:q.n,multi:!!q.multi}))}));
@@ -44,7 +51,7 @@ export function library(file=new URL('./data/national.json',import.meta.url)){
     requireThat(typeof paperId==='string'&&typeof hint==='string'&&hint.length<=120,'卷别或考点信息无效');
     if(!paperId){
       if(!kb||!hint.trim())return null;
-      const topic=classify(hint,kb.model);
+      const topic=kb.model?classify(hint,kb.model):papers.flatMap(p=>p.questions).find(q=>q.topic===hint.trim())?.topic;
       if(!topic)return {source:'考点匹配不足，按上传材料批阅'};
       const examples=[];
       for(const p of papers){
@@ -53,7 +60,7 @@ export function library(file=new URL('./data/national.json',import.meta.url)){
         if(examples.length===2)break;
       }
       return {source:`考点参考 · ${topic}（${examples.map(e=>e.ref).join('、')}）`,
-        prompt:`本地分类器建议考点为${topic}。仅对相关问题参考下列检查项和方法，不能据此认定题目、答案或给分。${guidance[topic]} ${examples.map(e=>e.methods.join('、')).join('；')}`};
+        prompt:`本地分类器建议考点为${topic}。仅对相关问题参考下列检查项和方法，不能据此认定题目、答案或给分。${Object.hasOwn(guidance,topic)?guidance[topic]:''} ${examples.map(e=>e.methods.join('、')).join('；')}`};
     }
     const p=papers.find(x=>x.id===paperId);
     requireThat(p&&!hint,'请重新选择全国卷，陌生题请使用通用批阅');
@@ -63,13 +70,6 @@ export function library(file=new URL('./data/national.json',import.meta.url)){
   return {catalog,select};
 }
 
-// Null means no supported score (ambiguous evidence or missing partial-credit rule).
-export function optionScore(row,choice){
-  if(!/^[A-D]{1,4}$/.test(choice)||new Set(choice).size!==choice.length)return null;
-  if(!row.multi)return choice.length===1?(choice===row.answer?row.max:0):null;
-  if([...choice].some(c=>!row.answer.includes(c)))return 0;
-  return choice.length===row.answer.length?row.max:row.partial??null;
-}
 export function reconcile(result,raw,reference){
   if(!reference)return result;
   result.source=reference.source;
@@ -108,18 +108,30 @@ export function reconcile(result,raw,reference){
   return result;
 }
 
-export function localReport(reference,choices){
+export function localRecord(reference,choices){
   requireThat(reference?.paper&&choices&&typeof choices==='object'&&!Array.isArray(choices),'请先选择全国卷并填写选项');
   const entries=Object.entries(choices);
   requireThat(entries.length>0&&entries.length<=12,'请录入 1 至 12 道选择题');
-  const items=entries.map(([id,value])=>{
+  const version=reference.paper.id || reference.source;
+  const units=entries.map(([id,value])=>{
     const q=reference.paper.questions[Number(id)-1];
     requireThat(q?.answer&&String(q.n)===id&&typeof value==='string'&&/^[a-dA-D]{1,4}$/.test(value),'选项格式错误或该题缺少核对依据');
     const selected=value.toUpperCase().split('').sort().join('');
     requireThat((q.multi||selected.length===1)&&new Set(selected).size===selected.length,'单选限填一个字母，多选字母不能重复');
-    const score=optionScore(q,selected);
-    const reason=score===null?'漏选，解析未给出漏选的具体分值，请人工核对。':score===q.max?'与解析答案一致。':score===0?'存在错选，参考答案为 '+q.answer+'。':`漏选，按本卷说明得 ${score} 分，参考答案为 ${q.answer}。`;
-    return {id,page:null,max:q.max,score,evidence:selected,reason,steps:[],solution:''};
+    // The selected paper and every rule come exclusively from the server library.
+    const questionId=`${version}/${id}`;
+    const ref=`${reference.source} 第${id}题`;
+    const ruleVersion=digest(JSON.stringify([questionId,!!q.multi,q.answer,q.max,q.partial??null]));
+    return {
+      question:{id:questionId,label:id,kind:q.multi?'multi':'single',version,max:q.max,source:reference.source,reference:ref},
+      rule:{questionId,questionVersion:version,version:ruleVersion,max:q.max,source:'national',ref,key:q.answer,partial:q.partial??null},
+      answer:{questionId,questionVersion:version,version:'manual-1',confirmed:true,status:'complete',
+        lines:[{id:'choice',type:'answer',text:selected}]}
+    };
   });
-  return {basis:'本地选项核分',source:reference.source,items,tips:['仅统计已输入的题目。请核对卷别、题号与选项顺序。']};
+  return scoreSheet({schema:1,mode:'local',units});
+}
+
+export function localReport(reference,choices){
+  return localRecord(reference,choices).report;
 }

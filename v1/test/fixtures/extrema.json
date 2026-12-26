@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "units": [{
+    "question": {
+      "id": "extrema", "version": "q1", "label": "2", "kind": "written", "max": 6,
+      "source": "自拟例题", "stem": "求 f(x)=x²-4x+5 在 [0,3] 上的最大值与最小值。"
+    },
+    "rule": {
+      "questionId": "extrema", "questionVersion": "q1", "version": "r1", "max": 6,
+      "source": "simulated", "ref": "知卷 v1.1 设计稿第 3.4 节", "blankIsZero": true,
+      "points": [
+        {"id":"A", "target":"确定最小值", "max":2, "levels":[
+          {"id":"none", "score":0, "condition":"无有效步骤"},
+          {"id":"one", "score":1, "condition":"正确确定极小点或写出最小值之一"},
+          {"id":"full", "score":2, "condition":"论证极小点并写出最小值 1"}]},
+        {"id":"B", "target":"左端点", "max":1, "levels":[
+          {"id":"none", "score":0, "condition":"遗漏或计算错误"},
+          {"id":"full", "score":1, "condition":"算出 f(0)=5 或等价证明左端取 5"}]},
+        {"id":"C", "target":"右端控制", "max":1, "levels":[
+          {"id":"none", "score":0, "condition":"没有有效控制右端"},
+          {"id":"full", "score":1, "condition":"算出 f(3)=2 或等价排除右端产生更大值"}]},
+        {"id":"D", "target":"最大值", "max":2, "levels":[
+          {"id":"none", "score":0, "condition":"没有完整论证且结论错误"},
+          {"id":"one", "score":1, "condition":"区间论证和正确结论满足其一"},
+          {"id":"full", "score":2, "condition":"论证覆盖整个区间且最大值为 5"}]}
+      ],
+      "paths": [{"id":"bounds", "points":["A","B","C","D"]}]
+    },
+    "answer": {
+      "questionId":"extrema", "questionVersion":"q1", "version":"a1", "status":"complete", "confirmed":true,
+      "lines":[
+        {"id":"L1", "type":"answer", "page":1, "text":"f(x)=(x-2)²+1，x=2 时最小值为 1。"},
+        {"id":"L2", "type":"answer", "page":1, "text":"f(3)=2，所以最大值为 2。"}
+      ]
+    },
+    "judgment": {
+      "questionId":"extrema", "questionVersion":"q1", "ruleVersion":"r1", "answerVersion":"a1",
+      "paths":[{"id":"bounds", "marks":[
+        {"id":"A", "level":"full", "reason":"配方正确，最小值与取值位置均正确。", "evidence":[{"line":"L1","quote":"f(x)=(x-2)²+1，x=2 时最小值为 1"}]},
+        {"id":"B", "level":"none", "reason":"遗漏左端点 f(0)。"},
+        {"id":"C", "level":"full", "reason":"右端点计算正确。", "evidence":[{"line":"L2","quote":"f(3)=2"}]},
+        {"id":"D", "level":"none", "reason":"未比较全部候选值，最大值判断错误。", "evidence":[{"line":"L2","quote":"最大值为 2"}]}
+      ]}]
+    }
+  }]
+}

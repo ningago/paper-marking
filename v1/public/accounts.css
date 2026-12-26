@@ -1,0 +1,37 @@
+.account-form{max-width:890px}
+.account-form>label,.account-form h2,.account-form button,.u-toolbar,.u-grid,.u-pair,.u-bar{margin-top:18px}
+.account-form h2:first-child{margin-top:0}
+.setup-steps{display:grid;gap:24px;margin:42px 8px;color:#bbf3df;font-size:14px}
+.u-grid,.u-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px;margin-bottom:16px}
+.tick,.u-bar,.u-tabs,.u-trend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tick{cursor:pointer;font-weight:400}
+.tick input[type=checkbox],input[data-pick-user]{width:17px;height:17px;margin:0;accent-color:var(--green)}
+.u-bar{align-items:end;margin:14px 0}
+.u-bar button,.u-bar input,.u-bar select{margin-top:0}
+.u-bar>input,.u-bar>label{flex:1;max-width:360px}
+.u-bar select{width:auto}
+.u-bar .error:empty{display:none}
+.u-tabs{margin:0 0 20px;gap:4px;border-bottom:1px solid var(--line)}
+.u-tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-size:14px;padding:10px 12px}
+.u-tabs [aria-pressed=true]{color:var(--green);border-color:var(--green)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0 20px}
+.stats>div{padding:16px 20px;border:1px solid var(--line);background:white;border-radius:12px}
+.stats strong{display:block;color:var(--green);font-size:26px;font-variant-numeric:tabular-nums}
+.admin-content td small{display:block}
+.admin-content td,.user-detail,.admin-content th{overflow-wrap:anywhere}
+.admin-content td button{white-space:nowrap}
+.admin-content table{margin-bottom:16px}
+.u-trend{min-width:100px;flex-wrap:nowrap}
+.u-trend i{height:9px;background:#38a78f;border-radius:2px}
+dialog:has(.user-detail){width:760px}
+.user-detail .stats>div{background:var(--light)}
+.user-detail button{font-size:14px;padding:7px 12px}
+.issue{flex-wrap:wrap}.issue label{flex:1;min-width:115px}
+#rail:has([data-tab=manage]) .group{margin-top:17px}
+#rail:has([data-tab=manage]) .nav{padding-block:8px;margin:0}
+@media(max-height:790px){
+  #rail:has([data-tab=manage]){padding-block:12px}
+  #rail:has([data-tab=manage]) .nav{padding-block:5px}
+  #rail:has([data-tab=manage]) .group{margin:10px 14px 6px}
+  #rail .spacer{min-height:12px}#rail .quota{padding:10px 14px}#rail .account{margin-top:5px}
+}

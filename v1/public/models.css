@@ -1,0 +1,41 @@
+#model-view .card{overflow-wrap:anywhere}
+#model-view small{display:block}
+#model-view .m-focus{display:flex;align-items:center;justify-content:space-between;gap:16px;border-left:4px solid var(--green)}
+.m-focus h2{font-size:23px;margin-top:3px}
+.m-state{font-size:13px;background:var(--bg);border-radius:6px;padding:4px 8px;display:inline-block}
+.m-state.ok{background:var(--light);color:var(--green)}
+.m-state.warn{background:#fff3de;color:#8d4a0c}
+#model-view td{max-width:270px}
+#model-view td .link{padding:4px 7px;font-size:14px;white-space:nowrap}
+#model-view fieldset{border:0;min-width:0;padding:0}
+#model-view select{max-width:325px}
+#model-view .between>select{width:auto;margin:0}
+#model-view [hidden]{display:none}
+#model-view .u-bar{align-items:center}
+#model-view .u-bar label:not(.tick){min-width:150px}
+#model-view .u-bar label.tick{margin-top:22px}
+#model-view .u-bar button{align-self:end}
+#model-view .u-bar .error:not(:empty){order:4;flex-basis:100%}
+dialog:has(.model-dialog){width:650px}
+.model-dialog .u-pair label,.model-dialog .u-bar label{margin:0;min-width:0}
+.model-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.model-dialog details{margin-top:14px}
+.model-dialog img{width:100%}
+.model-dialog summary{cursor:pointer;color:var(--green)}
+.model-scroll{overflow:auto}.model-scroll table{min-width:880px}
+#discovered{display:grid;max-height:380px;overflow:auto}
+#discovered button{justify-content:flex-start;margin:0;overflow-wrap:anywhere}
+#rail:has([data-tab=models]) .group{margin-block:12px 6px}
+#rail:has([data-tab=models]) .nav{padding-block:6px}
+@media(max-height:770px){#rail:has([data-tab=models]) .nav{padding-block:4px}}
+#model-view .cost-overview .u-pair{margin-block:16px;gap:16px}
+.cost-overview .u-pair>div{background:var(--bg);padding:16px;border-radius:10px}
+.cost-overview h2{margin:4px 0}
+.cost-overview progress{width:100%;accent-color:var(--green);height:10px}
+.cost-alert{background:#fff3de;color:#86420a;padding:10px 14px;border-radius:8px}
+#cost-filter label:not(.tick){flex:1;max-width:225px}
+#cost-filter select{width:100%}
+.cost-scroll{overflow:auto}
+.cost-scroll :is(th,td):not(:first-child){white-space:nowrap}
+.cost-scroll :is(th,td):first-child{min-width:120px}
+#model-view .card+.card{margin-top:16px}

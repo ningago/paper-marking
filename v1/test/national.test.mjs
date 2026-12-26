@@ -37,6 +37,12 @@ test('local mode is authenticated, free, isolated, idempotent and never calls a 
   const job={rid:randomUUID(),title:'样例',mode:'local',subject:'math',paperId:'p',choices:{1:'C',2:'D',3:'AD'}};
   await req('local',job,401);await req('signup',{name:'student',password});await req('local',{...job,mode:'detail'},400);await req('local',{...job,paperId:'other'},400);
   await req('local',job);await req('local',job);assert.equal((await req('history')).length,1);assert.deepEqual(await req('ledger'),[]);
-  assert.deepEqual((await req('report?rid='+job.rid)).result.items.map(x=>x.score),[0,2,null]);
+  const {result}=await req('report?rid='+job.rid);
+  assert.deepEqual(result.items.map(x=>x.score),[0,2,null]);
+  assert.deepEqual(result.summary,{graded:2,pending:1,score:2,max:10});
+  assert.equal(result.basis,'本地选项核分');
+  assert.equal(result.items[2].code,'NO_PARTIAL');
+  assert.equal(result.input,undefined);
+  assert.equal(result.findings,undefined);
   await req('signup',{name:'learner',password});await req('report?rid='+job.rid,null,404);
 });
