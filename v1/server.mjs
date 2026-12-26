@@ -29,7 +29,7 @@ async function body(req,limit){
   let size=0;const chunks=[];for await(const part of req){size+=part.length;requireThat(size<=limit,'文件过大，请拆分上传',413);chunks.push(part);}
   try{const value=JSON.parse(Buffer.concat(chunks));if(value&&typeof value==='object'&&!Array.isArray(value))return value;}catch{}requireThat(false,'请求格式无效');
 }
-export function application({env=process.env,path=':memory:',mark,transport,knowledge:provided,onSetup}={}){
+export function application({env=process.env,path=':memory:',mark,transport,knowledge:provided,onSetup,onDesktop}={}){
   const db=store(path,env.ADMIN_PASSWORD,env);
   const inbox=reviewInbox(db.storage);
   let models;
@@ -125,7 +125,7 @@ export function application({env=process.env,path=':memory:',mark,transport,know
         const b=await body(req,4096);
         requireThat(!db.ready()&&setupCode,'系统已经初始化',409);
         requireThat(localOnly&&(env.PM_CONTAINER==='local'||['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)),'请在本机初始化，或首次启动前配置 ADMIN_PASSWORD',403);
-        requireThat(Date.now()<expires&&b.code===setupCode,'初始化验证码错误或已过期，请检查终端，必要时重启服务',403);
+        requireThat(Date.now()<expires&&b.code===setupCode,'初始化验证码错误或已过期，请检查启动窗口，必要时重启服务',403);
         const id=db.initialize(b);setupCode=null;return signIn(id);
       }
       requireThat(db.ready(),'请先在本机完成系统初始化',403);
@@ -231,9 +231,14 @@ export function application({env=process.env,path=':memory:',mark,transport,know
       send({error:'无此接口'},404);
     }catch(e){send({error:e.status?e.message:'服务异常，请查看任务记录'},e.status||500);}
   });
+  // This interface is handed only to the local desktop host, never to an HTTP client.
+  onDesktop?.({
+    status:()=>({ready:db.ready(),online:models.online(),active,setup:Date.now()<expires?setupCode:null,expires}),
+    backup:()=>{requireThat(db.ready(),'请先完成初始化');deploy.desktopBackup();}
+  });
   server.on('listening',()=>{
     if(db.ready())db.audit(null,'服务启动');
-    if(path===':memory:')return;
+    if(path===':memory:'||onDesktop)return;
     const owner=db.owner();
     if(owner)console.log('超级管理员已初始化 · '+owner.name+'\n忘记密码请停机运行 reset-admin.cmd');
     else if(!env.PUBLIC_ORIGIN)console.log('请在本机打开 http://127.0.0.1:'+server.address().port+'/setup\n初始化验证码（10 分钟有效） '+setupCode);

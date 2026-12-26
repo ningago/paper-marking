@@ -32,11 +32,11 @@ export function deployment(db,path,models,kb){
       const s=statSync(join(folder,x.name));return {name:x.name,ts:s.mtimeMs,size:s.size};
     }).sort((a,b)=>b.ts-a.ts);
   }
-  function backup(actor){
+  function backup(actor,desktop=false){
     check(folder&&db.ready(),'当前实例无法备份');
-    const auto=actor===null;
+    const auto=actor===null&&!desktop;
     snapshot(auto?'auto':'manual');
-    db.audit(actor,auto?'自动备份完成':'在线备份完成');
+    db.audit(actor,desktop?'本机面板备份完成':auto?'自动备份完成':'在线备份完成');
     if(auto)for(const f of files().filter(f=>f.name.startsWith('paper-auto-')).slice(settings().keep))unlinkSync(join(folder,f.name));
   }
   let lastAttempt=0;
@@ -77,7 +77,7 @@ export function deployment(db,path,models,kb){
       const fs=statfsSync(dir);free=fs.bavail*fs.bsize;
       backups=files();
     }catch{writable=false;}
-    const health={node:process.versions.node,version:'1.3.7',uptime:Date.now()-started,free,writable,
+    const health={node:process.versions.node,version:'1.3.8',uptime:Date.now()-started,free,writable,
       disk:dir?get('PRAGMA page_count').page_count*get('PRAGMA page_size').page_size:null,
       missingKeys:catalog.providers.filter(p=>p.enabled&&!p.ready).length,models:catalog.models.filter(m=>m.active).length,
       online:models.online(),assigned:assigned.length,protected:!!budget.enabled,locked:policy.locked,uncovered,unsettled,
@@ -124,5 +124,5 @@ export function deployment(db,path,models,kb){
     check((mode==='local'||s[mode]===true)&&(!['batch','points'].includes(engine)||s[engine]),'当前批阅方式已关闭',403);
     check(!Array.isArray(pages)||pages.length<=s.maxPages,'超过部署者设置的页数限制');
   }
-  return {client,status,change,allow,tick};
+  return {desktopBackup:()=>backup(null,true),client,status,change,allow,tick};
 }

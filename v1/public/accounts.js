@@ -37,7 +37,7 @@ export function reauth(){
   });
 }
 export function recover({modal,form,api,auth,toast}){
-  modal(`<h2>找回密码</h2><p>请联系管理员核实身份并领取 15 分钟有效的一次性凭证。超级管理员请在本机停服后运行 reset-admin.cmd。</p>
+  modal(`<h2>找回密码</h2><p>请联系管理员核实身份并领取 15 分钟有效的一次性凭证。超级管理员请在本机停服后选择控制台的「重设管理员密码」，源码版运行 reset-admin.cmd。</p>
     <form id="recover">${loginField}${codeField}${password('next')}${password('repeat','确认新密码')}${submit('设置新密码')}</form>`);
   form('#recover',async b=>{
     if(b.next!==b.repeat)throw Error('两次密码不一致');
@@ -69,7 +69,7 @@ function policyData(f){
 }
 export function setupScreen({view,form,api,me}){
   $('#rail').innerHTML='<div class="logo"><strong>知卷</strong><small>数学</small></div><div class="setup-steps"><b>01　验证本机</b><b>02　创建管理员</b><b>03　选择使用方式</b><b>04　接入模型或离线使用</b></div>';
-  $('#bar').innerHTML='<b>首次部署</b><small>v1.3.7</small>';
+  $('#bar').innerHTML='<b>首次部署</b><small>v1.3.8</small>';
   if(!me.localSetup){
     view.innerHTML='<section class="card account-form"><h1>等待部署者完成初始化</h1><p>请在服务器本机先完成设置，或在首次启动前配置 ADMIN_PASSWORD 并重启服务。公开地址无法创建超级管理员。</p></section>';
     return;

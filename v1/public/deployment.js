@@ -85,7 +85,7 @@ export function deploymentPage({content,api,go,me,esc,bind,data,refresh,name,tic
       ${table(['提交时间','用户 / 任务','进度','预留','操作'],jobs.map((j,i)=>`<tr><td>${date(j.ts)}</td><td>#${j.uid} · ${esc(j.rid)}</td><td>${j.status==='partial'?'待恢复':'批阅中'}</td><td>${j.cost} 点</td><td><button data-end="${i}">结束</button></td></tr>`),'当前没有未完成的任务')}</section>
       <section class="card"><div class="between"><h2>数据库备份</h2><button id="backup-now" class="primary" ${h.disk?'':'disabled'}>立即备份</button></div>
       <p>${s.backupDays?'每 '+s.backupDays+' 天自动备份，保留 '+s.keep+' 份':'未开启自动备份'} · ${nav('settings','设置周期')}</p>
-      <small>保存在本机 data/backups。另行保管主密钥与外部配置。恢复请先停机，再双击 restore.cmd 按提示选择备份。</small>
+      <small>保存在本机 data/backups。另行保管主密钥与外部配置。恢复请先停服，在控制台选择「恢复备份」。源码版运行 restore.cmd。</small>
       ${table(['时间','大小','文件','操作'],backups.map((f,i)=>`<tr><td>${date(f.ts)}</td><td>${size(f.size)}</td><td>${esc(f.name)}</td><td><button data-verify="${i}">校验</button></td></tr>`),'尚无备份')}</section>
       <section class="card"><div class="between"><h2>模型调用 · ${calls} 次</h2><div>${[7,30,90].map(n=>`<button data-days="${n}" ${days===n?'disabled':''}>${n} 天</button>`).join('')}</div></div>
       ${table(['日期','调用','成功','平均耗时 ms','Token'],trend.map(x=>`<tr><td>${x.date}</td><td>${x.n}</td><td>${x.ok}</td><td>${x.ms??'—'}</td><td>${x.tokens??'—'}</td></tr>`))}
