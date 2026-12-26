@@ -163,7 +163,7 @@ test('1.3.6 旧库升级与异常题库隔离、在线快照、定时保留及�
   const dir=makeDir(t),path=join(dir,'paper.sqlite');
   store(path,pass).close();
   const old=new DatabaseSync(path);
-  old.exec('DROP TABLE deployment;DROP TABLE knowledge_versions;DROP TABLE setting_revisions;DELETE FROM schema_migrations WHERE version=136');old.close();
+  old.exec('DROP TABLE deployment;DROP TABLE knowledge_versions;DROP TABLE setting_revisions;DELETE FROM schema_migrations WHERE version>=136');old.close();
   writeFileSync(join(dir,'national.json'),'{');
   const db=store(path,pass);
   try{

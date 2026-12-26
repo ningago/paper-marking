@@ -4,6 +4,7 @@ import {modelsPage} from './models.js';
 import {pilotPage} from './pilot.js';
 import {batchForm,batchProgress,fingerprint} from './batch.js';
 import {manualLayout} from './manual.js';
+import {reviewInbox} from './review-inbox.js';
 import {reviewScreen} from './review.js';
 import {pointExample} from './example.js';
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
@@ -46,11 +47,11 @@ function account(){if(reading||busy)return toast('请等待当前任务完成');
   bind('#exit',async()=>{await api('logout',{});location.reload()});form('#password',async b=>{await api('password',b);location.reload()});}
 function shell(){const u=me.user;
   $('#rail').innerHTML=`<div class="logo"><i>${icon('mark')}</i><strong>${esc(me.site.site)}</strong><small>数学</small></div><small class="group">批阅工作台</small>${['home','review','history','sample'].map(menu).join('')}<small class="group">账号</small>${menu('wallet')}${u?menu('profile'):''}${isManager(u)?menu('manage')+menu('models')+menu('admin')+menu('pilot'):''}<div class="spacer"></div><div class="quota"><small>${me.quota?'可用额度':'站内点数'}${u?.reserved?' · 预留 '+u.reserved+' 点':''}</small><b>${me.quota?(u?u.balance:'—'):'已关闭'} <em>${me.quota?'点':''}</em></b><button data-tab="wallet">${me.redeem?'兑换额度':'查看流水'} ↗</button></div><button class="account" id="account">${icon('user')} ${u?esc(u.display):me.signup?'登录 / 注册':'登录'}<span>›</span></button>`;
-  function menu(k){return `<button class="nav ${tab===k||k==='history'&&['batch','report'].includes(tab)?'active':''}" data-tab="${k}">${icon(k==='models'?'mark':k==='pilot'?'review':k==='manage'?'home':k==='profile'?'user':k)}${sections[k]}</button>`;}
+  function menu(k){return `<button class="nav ${tab===k||k==='history'&&['batch','report'].includes(tab)?'active':''}" data-tab="${k}">${icon(k==='models'?'mark':k==='pilot'?'review':k==='manage'?'home':k==='profile'?'user':k)}${sections[k]}${k==='review'&&me.pending?`<em class="inbox-count">${me.pending}</em>`:''}</button>`;}
   $('#bar').innerHTML=`<span>工作台　 /　 <b>${sections[tab]}</b></span><span class="status ${me.online?'ok':''}">${me.online?'已配置云端批改':'本地预览 · 整页云端不可用'}</span>`;
   bind('[data-tab]',el=>go(el.dataset.tab));bind('#account',account);
 }
-async function go(k,rid){if(busy||reading)return toast('请等待当前任务完成');if(reviewDirty?.()&&!confirm('离开将丢失未保存的核对改动，继续吗？'))return;
+async function go(k,rid,focus){if(busy||reading)return toast('请等待当前任务完成');if(reviewDirty?.()&&!confirm('离开将丢失未保存的核对改动，继续吗？'))return;
   const version=++screenVersion;
   const latest=await api('me');if(version!==screenVersion)return;
   me=latest;if(!me.site.batch)me.pilot=false;
@@ -68,12 +69,17 @@ async function go(k,rid){if(busy||reading)return toast('请等待当前任务完
   if(k==='pilot')return pilotPage({view,heading,table,api,esc,date,bind,current:()=>version===screenVersion,go,toast});
   if(k==='batch')return batchProgress({api,view,current:()=>version===screenVersion,go,esc,table,date,heading},rid);
   if(k==='review'){
+    if(typeof rid!=='string')return reviewInbox({...ctx,math,modeName,reviseBatch,original:(id,n)=>id===reportId&&currentReport?.[n-1]},rid);
     const current=()=>version===screenVersion;
     const dirty=await reviewScreen({view,api,esc,math,go,toast,lock:value=>busy=value,current},rid);
     if(current())reviewDirty=dirty;
     return;
   }
-  if(k==='home')return home();if(k==='sample')return showReport(pointExample);if(k==='report')return showReport(await api('report?rid='+encodeURIComponent(rid)));
+  if(k==='home')return home();if(k==='sample')return showReport(pointExample);if(k==='report'){
+    const job=await api('report?rid='+encodeURIComponent(rid));
+    if(ctx.current())showReport(job,undefined,focus);
+    return;
+  }
   if(k==='history')return history();if(k==='wallet')return wallet();if(k==='admin')return admin();}
 const heading=(a,b,extra='')=>`<div class="between heading"><div><h1>${esc(a)}</h1><p>${esc(b)}</p></div>${extra}</div>`;
 const types={answer:'学生答卷',question:'题目原卷',rubric:'答案或细则'};
@@ -192,7 +198,7 @@ function pointDetails(x){
     ${x.equivalent?`<p><b>等价方法　</b>${math(x.equivalent)}</p>`:''}
     ${x.advice?`<p><b>订正建议　</b>${math(x.advice)}</p>`:''}</section>`;
 }
-function showReport(j,detail=j.mode==='detail'){
+function showReport(j,detail=j.mode==='detail',focus){
   const r=j.result,demo=!j.rid,local=j.mode==='local',structured=!!r.pipeline||r.items.some(x=>x.points?.length);
   const done=r.items.filter(x=>x.score!==null),sum=key=>done.reduce((a,i)=>a+i[key],0);
   const summary=r.summary??{graded:done.length,pending:r.items.length-done.length,score:sum('score'),max:sum('max')};
@@ -212,7 +218,7 @@ function showReport(j,detail=j.mode==='detail'){
     ${batch.pending.length?'<p class="warn">待核题号　'+batch.pending.map(esc).join('、')+'</p>':''}
     ${batch.failed.length?'<p class="warn">技术失败或未完成　'+batch.failed.map(esc).join('、')+'。已判部分保留。</p>':''}
     ${batch.parent?'<p>修订原因　'+esc(batch.reason)+' <button id="prior-batch">查看上一版</button></p>':''}` :j.mode==='review'?`<p>${r.excluded.length?'已排除第 '+r.excluded.map(x=>esc(x.id)).join('、')+' 题。':''}核对修订仅用于本次自测。</p>`:local||demo?'':`<p class="warn">未经用户核对的转写 · ${structured?'按评分点批阅仍在试用，请复核过程分和首错。':'整题批阅由模型直接估分，请核对作答与分值。'}</p>`;
-  const rows=r.items.map((x,i)=>`<tr><td>${local?esc(x.id):`<a href="#item${i}">${esc(x.id)}</a>`}</td><td>${local?esc(x.evidence):esc(x.page??'—')}</td><td>${scoreLabel(x)}</td><td>${math(x.reason)}${x.check?`<small class="checked ${x.score===null?'warn':'gain'}">${esc(x.check)}</small>`:''}</td></tr>`);
+  const rows=r.items.map((x,i)=>`<tr${local?' id="item'+i+'"':''}><td>${local?esc(x.id):`<a href="#item${i}">${esc(x.id)}</a>`}</td><td>${local?esc(x.evidence):esc(x.page??'—')}</td><td>${scoreLabel(x)}</td><td>${math(x.reason)}${x.check?`<small class="checked ${x.score===null?'warn':'gain'}">${esc(x.check)}</small>`:''}</td></tr>`);
   const article=(x,i)=>{
     const pages=[...new Set([x.page,...(x.refs??[]).map(r=>r.page),...(x.points||[]).flatMap(p=>p.evidence.map(e=>e.page))].filter(n=>original?.[n-1]))];
     const links=pages.map(n=>`<button data-origin="${n-1}">查看${batch?'原页':'答卷'}第 ${n} 页</button>`).join(' ');
@@ -235,11 +241,25 @@ function showReport(j,detail=j.mode==='detail'){
   view.innerHTML=heading(j.title,subtitle.join('　·　'),actions)+`<div class="card report">${note}<div class="between"><div><h2>答卷批阅与订正</h2><p>本批 ${r.items.length}${local?' 道已录入选择题':' 个计分项'}　·　已判 ${summary.graded} 项${summary.pending?'　·　待核 '+summary.pending+' 项，不计入得分和满分':''}</p></div><div class="score"><small>已判部分</small>${summary.graded?summary.score+' <em>/ '+summary.max+'</em>':summary.failed&&!summary.pending?'未出分':'待核'}</div></div>
   ${me.pilot&&j.rid&&j.rid===comparison?.rid?'<div class="pair-note no-print"><button id="pair-start">用同一批原页逐题对照</button><small>保留原批阅方式，单独确认费用。原页在刷新前可用。</small></div>':''}
   ${pair?`<div class="source">同页对照　两次均已判且满分相同 ${pair.both} 项，其中同分 ${pair.same} 项。仅整题列出 ${pair.oldOnly} 项，仅逐题列出 ${pair.newOnly} 项，满分不符 ${pair.fullMismatch} 项，含未判 ${pair.unscored} 项。请对照原卷核查差异。 <button id="pair-report">查看整题报告</button></div>`:''}
+  ${j.review?.total?`<div class="between source no-print"><span>个人核对进度　${j.review.reviewed} / ${j.review.total}　·　不影响原评分</span><button id="to-review">${j.review.pending?'去核对 '+j.review.pending+' 题':'查看核对记录'}</button></div>`:''}
   ${warning}${r.source?`<div class="source">${esc(r.source)}</div>`:''}
   ${demo?`<p class="problem">设 ${math('$f(x)=x^2-4x+5$')}。（1）求顶点坐标。（2）求该函数在区间 ${math('$[0,3]$')} 上的最小值和最大值。</p>`:''}
   ${table(['题号',local?'作答':'答卷页','得分','评分依据'],rows)}
   ${r.tips.length?`<div class="help"><h3>优先订正</h3><ol>${r.tips.map(x=>`<li>${math(x)}</li>`).join('')}</ol></div>`:''}</div>
   ${local?'':r.items.map(article).join('')}<p class="note">知卷 · AI 辅助学习报告　|　仅供练习参考，请对照原卷核查识别结果、缺失小问与给分依据。</p>`;
+  bind('#to-review',()=>go('review',{rid:j.rid,title:j.title,done:!j.review.pending}));
+  if(focus){
+    const item=document.getElementById('item'+focus.pos);
+    if(item){
+      const back=document.createElement('button');
+      back.textContent='返回核对列表';
+      back.className='link';
+      back.onclick=()=>go('review',focus.state).catch(e=>toast(e.message));
+      (local?item.lastElementChild:item).append(back);
+      item.classList.add('inbox-focus');
+      item.tabIndex=-1;item.focus({preventScroll:true});item.scrollIntoView({block:'center'});
+    }
+  }
   if(relink){
     bind('#relink',()=>$('#original-files').click());
     $('#original-files').onchange=async e=>{
@@ -250,14 +270,14 @@ function showReport(j,detail=j.mode==='detail'){
         if(hashes.length!==batch.pages.length||hashes.some((hash,i)=>hash!==batch.pages[i].fingerprint))throw Error('页面内容或顺序与提交时不一致，未关联');
         if(version!==screenVersion)return;
         reportId=j.rid;currentReport=images.map(p=>p.data);
-        sourcePages=new Map(batch.pages.map((p,i)=>[p.id,currentReport[i]]));showReport(j,detail);
+        sourcePages=new Map(batch.pages.map((p,i)=>[p.id,currentReport[i]]));showReport(j,detail,focus);
       }catch(e){toast(e.message);}
     };
   }
   bind('#pair-report',()=>go('report',pair.rid));
   bind('#pair-start',()=>annotate(comparison));
   bind('#revise-batch',()=>reviseBatch(j.rid));bind('#prior-batch',()=>go('report',batch.parent));
-  bind('[data-display]',el=>showReport(j,el.dataset.display==='detail'));
+  bind('[data-display]',el=>showReport(j,el.dataset.display==='detail',focus));
   bind('#print',()=>window.print());bind('[data-origin]',el=>modal(`<img class="zoom" alt="答卷原页" src="${original[el.dataset.origin]}">`));
 }
 async function history(){const rows=await api('history');if(tab!=='history')return;

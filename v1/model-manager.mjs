@@ -11,11 +11,15 @@ const reasons={
   budget_locked:'费用异常，管理员已暂停模型调用',budget_unpriced:'模型未配置可信费用上界',budget_request:'超出单次调用预算',
   budget_day:'今日 API 预算不足',budget_month:'本月 API 预算不足',budget_job:'本任务 API 预算不足',budget_unknown:'存在未核账的 API 费用',
   auth:'服务商鉴权失败',balance:'服务商余额不足',missing:'接口或模型不存在',rate:'服务商限流',
+  proxy:'检测到代理虚拟地址，请由超级管理员在「模型管理 → 服务商 → 网络」启用代理兼容',
+  dns:'服务商域名解析失败，请检查地址和 DNS',address:'服务商解析到受限或混合地址，已拦截',
+  tls:'HTTPS 证书或安全连接异常，请检查服务商域名及代理设置',
   timeout:'请求超时，结果未知',server:'服务商暂时异常',network:'网络异常或地址不可用',protocol:'接口不兼容',
   format:'返回格式不合格',truncated:'输出被截断',disabled:'模型暂停或配置已失效',busy:'模型并发已满',
   interrupted:'服务中断，结果未知',cancelled:'已取消后续请求'
 };
-const cause=e=>Object.hasOwn(reasons,e?.kind)?e.kind:['AbortError','TimeoutError'].includes(e?.name)?'timeout':'network';
+const cause=e=>Object.hasOwn(reasons,e?.kind)?e.kind:
+  /^(ERR_TLS_|ERR_SSL_|CERT_|DEPTH_ZERO_|SELF_SIGNED_|UNABLE_TO_VERIFY_|UNABLE_TO_GET_ISSUER_)/.test(e?.code)?'tls':['AbortError','TimeoutError'].includes(e?.name)?'timeout':'network';
 const select=(mode,flow)=>flow==='classic'?[mode]:[...(flow==='points'?['read']:[]),'rules','judge',
   ...(flow==='batch'?['review']:[]),...(mode==='detail'?['explain']:[])];
 const safeModel=name=>modelName(name)?name:null;
@@ -135,7 +139,18 @@ export function modelManager(db,{path,env,mark,transport}){
     state.active++;pending.set(p.id,(pending.get(p.id)||0)+1);
     return ()=>{state.active--;pending.set(p.id,pending.get(p.id)-1);};
   }
-  const sender=p=>transport??(p.source==='web'?webRequest:fetch);
+  const sender=p=>transport??(p.source==='web'?
+    (url,options)=>webRequest(url,options,p.fakeIP?new URL(p.url).origin:null):fetch);
+  async function probe(id,b){
+    const p=c.source(id);
+    check(p?.source==='web'&&p.url===b.url&&!!p.fakeIP===b.fakeIP,'配置已变化，请刷新页面',409);
+    const release=take(p);
+    try{
+      const response=await sender(p)(p.list||p.url,{method:'HEAD',headers:{},redirect:'error',signal:AbortSignal.timeout(10000)});
+      return {status:response.status};
+    }catch(e){check(false,reasons[cause(e)],502);}
+    finally{release();}
+  }
   async function invoke(uid,rid,stage,v,req,purpose='grading',judge,switched=false){
     const m=c.read(v),p=m&&c.source(m.pid),key=c.credential(p);
     if(!key||p.url!==m.url||!c.model(m.id)?.enabled||purpose==='grading'&&!c.usable(v,routeKey(stage),req.pages.length))throw failure('disabled');
@@ -317,7 +332,7 @@ export function modelManager(db,{path,env,mark,transport}){
     check(owner,'仅超级管理员可操作',403);
     if(name==='quick-setup'&&method==='POST'){
       check(typeof b.model==='string','请填写模型 ID');
-      return c.change(actor.id,'quickSetup',null,{name:'默认模型服务',url:b.url,model:b.model,key:b.key,multi:b.multi});
+      return c.change(actor.id,'quickSetup',null,{name:'默认模型服务',url:b.url,model:b.model,key:b.key,multi:b.multi,fakeIP:b.fakeIP});
     }
     if(name==='costs'&&method==='POST')return billing.change(actor.id,b.op,b);
     if(name==='model-routes'&&method==='PUT')return c.change(actor.id,'routes',null,b);
@@ -330,6 +345,8 @@ export function modelManager(db,{path,env,mark,transport}){
         if(current){current.stop=true;db.audit(actor.id,'取消模型测试',null,'#'+id);}
         return {ok:true};
       }
+      if(kind==='provider'&&action==='network')return c.change(actor.id,'providerNetwork',id,b);
+      if(kind==='provider'&&action==='probe')return probe(id,b);
       if(kind==='provider'&&action==='discover'){
         check(b.confirm===true,'请确认请求服务商列表');db.audit(actor.id,'获取模型列表',null,'#'+id);return discover(id);
       }

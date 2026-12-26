@@ -19,11 +19,11 @@ cpSync(process.execPath,join(dest,'runtime/node.exe'));
 writeFileSync(join(dest,'runtime/LICENSE.txt'),license);
 const files=[
   'package.json','start.cmd','reset-admin.cmd','restore.cmd','backup.cmd','tools/admin.mjs',
-  ...'accounts batch-input batches config cost-schema costs deploy-schema deployment knowledge layout-examples layout library-admin model-catalog model-checks model-manager model-schema model-transport model pilot pricing review schema server store'.split(' ').map(n=>n+'.mjs'),
+  ...'accounts batch-input batches config cost-schema costs deploy-schema deployment knowledge layout-examples layout library-admin model-catalog model-checks model-manager model-schema model-transport model pilot pricing review review-inbox schema server store'.split(' ').map(n=>n+'.mjs'),
   ...'batch common index judge objective pipeline rubric'.split(' ').map(n=>'scoring/'+n+'.mjs'),
   ...'annotations batch evaluate experiments legacy originals problems study-data'.split(' ').map(n=>'evaluation/'+n+'.mjs'),
   'evaluation/print-1.jpg','evaluation/print-2.jpg',
-  ...'index.html accounts.css accounts.js app.js batch.js costs.js deployment.css deployment.js example.js layout-view.js libraries.js manual.js models.css models.js pilot.js regions.js review-state.js review.css review.js style.css'.split(' ').map(n=>'public/'+n),
+  ...'index.html accounts.css accounts.js app.js batch.js costs.js deployment.css deployment.js example.js layout-view.js libraries.js manual.js models.css models.js pilot.js regions.js review-state.js review-inbox.js review.css review.js style.css'.split(' ').map(n=>'public/'+n),
   ...'LICENSE dist/katex.min.css dist/katex.min.js dist/fonts'.split(' ').map(n=>'node_modules/katex/'+n),
   ...'LICENSE build/pdf.min.mjs build/pdf.worker.min.mjs build/pdf.renderer.min.mjs cmaps standard_fonts wasm iccs'.split(' ').map(n=>'node_modules/pdfjs-dist/'+n)
 ];

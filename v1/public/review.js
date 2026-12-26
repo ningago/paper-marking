@@ -121,8 +121,8 @@ export async function reviewScreen({view,api,esc,math,toast,go,lock,current},nam
       </div>`;
   }
   function render(){
-    view.innerHTML=`<div class="review"><div class="between review-title"><div><h1>识别核对</h1><p>固定转写练习 · 对照样例原页修正错读，核对时不显示参考答案。</p></div>
-      <select aria-label="切换核对样例" id="review-example">${Object.entries(examples).map(([k,v])=>`<option value="${k}" ${name===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    view.innerHTML=`<div class="review"><div class="between review-title"><div><h1>样例练习</h1><p>固定转写练习 · 对照样例原页修正错读，核对时不显示参考答案。</p></div>
+      <button data-back="inbox" class="link">返回我的核对列表</button><select aria-label="切换核对样例" id="review-example">${Object.entries(examples).map(([k,v])=>`<option value="${k}" ${name===k?'selected':''}>${v}</option>`).join('')}</select></div>
       <div class="between review-summary"><strong>范围　${draft.rows[0].label}–${draft.rows.at(-1).label} 题</strong><div id="review-stats"></div></div>
       <div class="review-grid"><section class="check-nav"><h2>题目清单</h2>
         <select aria-label="筛选题目" id="review-filter">${Object.entries(filters).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
@@ -133,6 +133,7 @@ export async function reviewScreen({view,api,esc,math,toast,go,lock,current},nam
     const panel=find('.review');
     panel.onclick=async e=>{
       const b=e.target.closest('button');if(!b||waiting)return;
+      if(b.dataset.back)return go('review').catch(e=>toast(e.message));
       const {pick,sheet,zoom:step,act}=b.dataset;
       if(materialDirty()&&b.dataset.layout!=='material')return toast('请先更新共享材料。');
       if(b.dataset.jump){pageId=b.dataset.jump;render();return;}

@@ -16,7 +16,7 @@ export function deploymentPage({content,api,go,me,esc,bind,data,refresh,name,tic
   const status=(ok,title,desc,action='')=>`<div class="deploy-row"><span class="deploy-icon ${ok?'ok':''}">${ok?'✓':'·'}</span><div><b>${title}</b><small>${esc(desc)}</small></div>${action}</div>`;
   const checks=status(h.writable&&h.free!==0,'运行环境','Node.js '+h.node+' · 数据库 '+size(h.disk)+' · 可用空间 '+size(h.free)+(h.free!==null&&h.free<512*1024**2?' · 磁盘空间不足，请尽快处理':'')+(h.writable?'':' · 检查目录权限'))+
     status(true,'管理员与站内点数',me.user.name+' · '+(policy.quota?'余额 '+me.user.balance+' 点，快批 '+policy.quick+' 点，详批 '+policy.detail+' 点':'已关闭点数，云端仍按实际用量收费'),nav('settings','调整'))+
-    status(h.online,'模型分配',h.missingKeys?'有 '+h.missingKeys+' 个服务商凭据不可用，请重新配置':h.online?'已读取配置，真实连通性请运行能力测试':'未启用整页云端批阅，仍可离线使用',nav('models','模型管理'))+
+    status(h.online,'模型分配',h.missingKeys?'有 '+h.missingKeys+' 个服务商凭据不可用，请重新配置':h.online?'已读取配置，可在服务商的「网络」中检查连接或开启代理兼容':'未启用整页云端批阅，仍可离线使用',nav('models','模型管理'))+
     status(h.protected&&!h.locked&&!h.uncovered&&!h.unsettled,'API 预算',h.locked?'已暂停调用，请核账':!h.protected?'目前仅记账。请在服务商处设置消费上限。':h.unsettled?'有 '+h.unsettled+' 笔费用须先核账':h.uncovered?'有 '+h.uncovered+' 个模型缺少费用上界':'预算保护已启用，调用前逐笔核验',nav('costs','设置预算'))+
     status(h.papers,'全国卷数学库 · 选配',h.libraryError|| (h.papers?'已加载 '+h.papers+' 套试卷':'陌生题批阅无需导入题库'),nav('library','管理'));
   if(name==='guide'){
@@ -31,6 +31,7 @@ export function deploymentPage({content,api,go,me,esc,bind,data,refresh,name,tic
         <div class="u-pair"><label>模型 ID<input name="model" required maxlength="128" placeholder="服务商提供的模型名称"></label>
         <label>API Key<input required type="password" name="key" autocomplete="new-password" maxlength="2048" placeholder="粘贴密钥，不含 Bearer"></label></div>
         ${tick('multi','模型支持一次接收多张图片',true)}
+        ${tick('fakeIP','启用代理兼容（仅限本机使用可信 TUN / Fake-IP 代理时）',false)}
         ${submit('保存并设为默认模型')}</form>`}
       <section class="card"><div class="between"><h2>部署检查</h2><button id="recheck">重新检查</button></div>${checks}
       <small>本地检查不会向模型发送数据。T1 至 T4 测试需要单独确认。</small></section>`;
@@ -45,7 +46,7 @@ export function deploymentPage({content,api,go,me,esc,bind,data,refresh,name,tic
       form('#quick-setup',async b=>{
         const url=endpoint(b.url);
         if(!confirm('请确认此密钥属于以下服务商，后续批阅材料将发送至\n'+url+'\n模型 '+b.model.trim()))return;
-        await api('v1/admin/quick-setup',{url,key:b.key.trim(),model:b.model.trim(),multi:!!b.multi});
+        await api('v1/admin/quick-setup',{url,key:b.key.trim(),model:b.model.trim(),multi:!!b.multi,fakeIP:!!b.fakeIP});
         f.reset();await refresh();toast('默认模型已保存，建议配置预算');
       });
     }

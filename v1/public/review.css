@@ -36,3 +36,24 @@ dialog:has(.batch-form){width:min(830px,94vw);max-height:92vh}.batch-form .betwe
 .batch-row details{margin-top:14px}.batch-row summary{cursor:pointer;font-size:13px;color:var(--green)}.batch-row canvas{max-width:100%;border:1px solid var(--line);margin-top:8px}.trace{display:block;margin-top:4px}#relink,#prior-batch{padding:4px 10px;font-size:13px}
 @media print{.no-print{display:none}}
 .pilot-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}.pilot-grid .card+.card{margin-top:0}.pilot-actions,.pilot-users{display:flex;gap:10px;align-items:center;margin-top:14px}.pilot-actions select,.pilot-actions input{flex:1;min-width:0;margin:0}.pilot-actions button{white-space:nowrap}.pilot-users{flex-wrap:wrap;max-height:150px;overflow:auto}.pilot-users button{padding:5px 10px;font-size:13px}.pilot-grid~.card{overflow-x:auto}.pilot-grid~.card table{font-size:13px}.pilot-grid~.card small{display:block;margin-top:12px}.compare-option{display:flex;align-items:center;gap:8px}.compare-option input{width:auto;margin:0}.pair-note{display:flex;align-items:center;gap:14px;padding:12px 0}.pair-note button{white-space:nowrap}
+
+.inbox-count{margin-left:auto;background:#e6f5ef;color:#086956;border-radius:16px;padding:0 8px;font-size:13px;font-style:normal}
+.inbox,.review-item,#check-answer{overflow-wrap:anywhere}
+.inbox-tools{margin:18px 0}
+#filter-reviews,.inbox-empty>div{display:flex;align-items:center;gap:10px}
+#filter-reviews input{width:235px}
+.inbox-empty{text-align:center;padding:65px 20px}
+.inbox-empty>div{justify-content:center;margin-top:22px}
+.review-item h2{display:inline-block;color:var(--green);margin-right:16px}
+.review-item .compare,#check-answer .compare{background:#f6f9f9;padding:10px 16px;border-radius:9px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.review-item .compare p,#check-answer .compare p,.review-item .source p{white-space:pre-wrap;overflow-x:auto;margin-bottom:0}
+.review-item .source,#check-answer label,#check-answer .actions{margin-top:16px}
+#check-answer textarea{padding:10px;resize:vertical;width:100%;border:1px solid var(--line);border-radius:8px}
+@media screen{.inbox-focus,.inbox-focus:focus{outline:2px solid var(--green);outline-offset:2px;scroll-margin-top:70px}}
+
+
+dialog:has(#check-answer){width:min(740px,90vw)}
+.review-preview{margin-top:12px}
+.review-preview summary{cursor:pointer;color:var(--green)}
+.review-preview img{display:block;width:100%;margin-top:8px}
+

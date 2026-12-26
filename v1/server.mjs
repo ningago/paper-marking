@@ -1,6 +1,7 @@
 import {manager} from './accounts.mjs';
 import {batches} from './batches.mjs';
 import {layoutNames} from './layout.mjs';
+import {reviewInbox} from './review-inbox.mjs';
 import * as reviews from './review.mjs';
 import {markPoints} from './scoring/pipeline.mjs';
 import {reportView} from './scoring/index.mjs';
@@ -19,7 +20,7 @@ const base=fileURLToPath(new URL('.',import.meta.url));
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.wasm':'application/wasm'};
 function file(path){
   if(path==='/'||path==='/setup')return 'public/index.html';
-  if(['/app.js','/style.css','/example.js','/review.js','/review-state.js','/review.css','/regions.js','/layout-view.js','/manual.js','/batch.js','/pilot.js','/accounts.js','/accounts.css','/models.js','/models.css','/costs.js','/deployment.js','/libraries.js','/deployment.css'].includes(path))return 'public'+path;
+  if(['/app.js','/style.css','/example.js','/review.js','/review-inbox.js','/review-state.js','/review.css','/regions.js','/layout-view.js','/manual.js','/batch.js','/pilot.js','/accounts.js','/accounts.css','/models.js','/models.css','/costs.js','/deployment.js','/libraries.js','/deployment.css'].includes(path))return 'public'+path;
   if(/^\/katex\/(katex\.min\.(js|css)|fonts\/[a-zA-Z0-9_-]+\.(woff2?|ttf))$/.test(path))return 'node_modules/katex/dist/'+path.slice(7);
   if(/^\/pdf\/(build\/pdf(\.worker|\.renderer)?\.min\.mjs|(cmaps|standard_fonts|wasm|iccs)\/[a-zA-Z0-9_.-]+\.(bcmap|pfb|ttf|js|wasm|icc))$/.test(path))return 'node_modules/pdfjs-dist/'+path.slice(5);
 }
@@ -30,6 +31,7 @@ async function body(req,limit){
 }
 export function application({env=process.env,path=':memory:',mark,transport,knowledge:provided,onSetup}={}){
   const db=store(path,env.ADMIN_PASSWORD,env);
+  const inbox=reviewInbox(db.storage);
   let models;
   try{models=modelManager(db,{env,path,mark,transport});}catch(e){db.close();throw e;}
   const knowledge=libraryAdmin(db,path,provided),deploy=deployment(db,path,models,knowledge);
@@ -78,7 +80,7 @@ export function application({env=process.env,path=':memory:',mark,transport,know
       };
       const eligible=()=>requireThat(u.status==='active'&&!u.mustChange,'请先完成账号审核或修改密码',403);
       if(!post){
-        if(route==='/api/me')return send({user:u||null,setup:!db.ready(),localSetup:!env.PUBLIC_ORIGIN,pilot:!!u&&db.pilot.allowed(u.id),online:models.online(),site:deploy.client(),libraryRevision:knowledge.revision(),
+        if(route==='/api/me')return send({user:u||null,pending:u?.status==='active'?inbox.count(u.id).pending:0,setup:!db.ready(),localSetup:!env.PUBLIC_ORIGIN,pilot:!!u&&db.pilot.allowed(u.id),online:models.online(),site:deploy.client(),libraryRevision:knowledge.revision(),
           quota:policy.quota,registrationLocked:env.ALLOW_SIGNUP==='false',signup:db.ready()&&policy.registration!=='closed',registration:policy.registration,redeem:policy.redeem,costs:db.prices(),papers:knowledge.catalog});
         requireThat(u,'请先登录',401);
         if(u.status!=='closing'||!['/api/report','/api/history','/api/ledger','/api/v1/user/quota'].includes(route))eligible();
@@ -99,6 +101,7 @@ export function application({env=process.env,path=':memory:',mark,transport,know
         if(route.startsWith('/api/v1/admin/'))return send(db.adminView(u,route.slice(14),url.searchParams));
         if(route==='/api/pilot')return send(db.pilot.admin(u.id));
         if(route==='/api/batch')return send(batch.read(u.id,url.searchParams.get('rid')||'',url.searchParams.get('edit')==='1'));
+        if(route==='/api/review-items')return send(inbox.list(u.id,url.searchParams));
         if(route==='/api/history')return send(db.history(u.id));
         if(route==='/api/ledger')return send(db.ledger(u.id));
         if(route==='/api/codes'){requireThat(manager(u),'仅管理员可操作',403);return send(db.codes());}
@@ -107,7 +110,7 @@ export function application({env=process.env,path=':memory:',mark,transport,know
           requireThat(j?.status==='done','报告不存在',404);
           const result=reportView(JSON.parse(j.result));
           const comparison=result.batch&&db.pilot.comparison(u.id,j.rid);
-          return send({...j,result,models:models.trace(u.id,j.rid),...(comparison?{comparison}:{})});
+          return send({...j,result,review:inbox.count(u.id,j.rid),models:models.trace(u.id,j.rid),...(comparison?{comparison}:{})});
         }
         return send({error:'无此接口'},404);
       }
@@ -179,6 +182,7 @@ export function application({env=process.env,path=':memory:',mark,transport,know
         if(['preview','start'].includes(b.action))deploy.allow(b.mode,'batch',b.pages);
         return send(await batch.run(u.id,b));
       }
+      if(route==='/api/review-items')return send(inbox.save(u.id,b));
       if(route==='/api/review'){
         const out=db.review(u.id,b,reviews);
         return send(out.rows?{...out,layoutNames}:out);

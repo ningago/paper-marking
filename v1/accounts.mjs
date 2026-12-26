@@ -293,6 +293,7 @@ export function accounts({get,all,run,atomic,token,digest,passwordHash,requireTh
       verify(u,b.password,key);
       audit(id,'导出个人数据',id);
       return {user:u,quota:quota(id),ledger:all('SELECT kind,delta,ts FROM ledger WHERE uid=? ORDER BY id',id),
+        reviews:all("SELECT rid,pos,label,checked,note FROM review_items WHERE uid=? AND revision>0",id),
         reports:all("SELECT rid,title,mode,cost,ts,result FROM jobs WHERE uid=? AND status='done'",id).map(j=>({...j,result:reportView(JSON.parse(j.result))})),
         logins:all('SELECT ts,success,device FROM login_events WHERE uid=?',id)};
     }

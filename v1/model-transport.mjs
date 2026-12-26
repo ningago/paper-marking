@@ -58,16 +58,30 @@ export function webURL(value){
 }
 // Resolve inside the HTTPS connection. Only the checked IPv4 address is passed
 // to the socket. Hostname verification and TLS SNI use the original DNS name.
-export function publicLookup(host,options,done){
-  lookup(host,{family:4,all:true},(error,addresses)=>{
-    if(error||!addresses?.length||addresses.some(x=>reserved.check(x.address,'ipv4')))return done(Error('address'));
-    done(null,addresses[0].address,4);
-  });
+const virtual=new BlockList();
+virtual.addSubnet('198.18.0.0',15,'ipv4');
+export function selectAddress(addresses,origin,allowedOrigin){
+  if(!addresses?.length)throw failure('dns');
+  if(addresses.some(ip=>isIP(ip)!==4))throw failure('address');
+  if(addresses.every(ip=>virtual.check(ip,'ipv4'))){
+    if(!allowedOrigin||origin!==allowedOrigin||new URL(origin).port)throw failure('proxy');
+  }else if(addresses.some(ip=>reserved.check(ip,'ipv4')))throw failure('address');
+  return addresses[0];
 }
-export function webRequest(url,options){
+export function webRequest(url,options,allowedOrigin=null){
   return new Promise((resolve,reject)=>{
-    const req=request(webURL(url),{
-      agent:false,family:4,lookup:publicLookup,headers:options.headers,method:options.method,signal:options.signal
+    const target=new URL(webURL(url));
+    function resolveHost(host,opts,done){
+      lookup(host,{family:4,all:true},(error,answers)=>{
+        if(error)return done(failure('dns'));
+        let ip;
+        try{ip=selectAddress(answers.map(a=>a.address),target.origin,allowedOrigin);}
+        catch(e){return done(e);}
+        done(null,ip,4);
+      });
+    }
+    const req=request(target,{
+      agent:false,rejectUnauthorized:true,family:4,lookup:resolveHost,headers:options.headers,method:options.method,signal:options.signal
     },res=>{
       const chunks=[];let size=0;
       res.on('error',reject);

@@ -144,6 +144,10 @@ export function catalog(db,path,env){
     if(op==='quickSetup'){
       check(!routes().main&&!Object.keys(routes().overrides).length,'已有任务分配，请使用模型管理修改',409);
       const config=providerFields(b),target=new URL(config.url);
+      if(b.fakeIP===true){
+        check(!target.port,'代理兼容仅支持 HTTPS 标准端口 443');
+        config.fakeIP=true;
+      }
       const model=fields({name:b.model?.slice?.(0,48),model:b.model,images:true,multi:b.multi===true});
       check(b.key&&typeof b.key==='string'&&![config.url,config.name,model.model].some(x=>x.includes(b.key)),'密钥仅可填写在密钥栏');
       const pid=run("INSERT INTO model_providers(source,config,enabled) VALUES('web',?,1)",JSON.stringify(config)).lastInsertRowid;
@@ -165,10 +169,17 @@ export function catalog(db,path,env){
         const c=get('SELECT * FROM model_credentials WHERE pid=?',id);
         check(prev?.pending&&keys.open(id,prev.url,c.secret),'原主密钥不可用，请重新填写 API Key',409);
         run('UPDATE model_credentials SET confirmed=1 WHERE pid=?',id);
+      }else if(op==='providerNetwork'){
+        check(prev.url===b.url&&typeof b.fakeIP==='boolean','请刷新后重新确认地址',409);
+        check(!b.fakeIP||!new URL(prev.url).port,'代理兼容仅支持 HTTPS 标准端口 443');
+        const config=JSON.parse(providerRow(id).config);
+        config.fakeIP=b.fakeIP;
+        run('UPDATE model_providers SET config=? WHERE id=?',JSON.stringify(config),id);
       }else if(op==='providerToggle'){
         run('UPDATE model_providers SET enabled=1-enabled WHERE id=?',id);
       }else{
         const config=op==='providerKey'?JSON.parse(providerRow(id).config):providerFields(b);
+        if(prev?.fakeIP&&prev.url===config.url)config.fakeIP=true;
         check(!b.key||typeof b.key==='string'&&![config.url,config.list,config.name,config.note].some(x=>x.includes(b.key)),'请仅在密钥栏填写密钥');
         check(b.key||prev&&prev.url===config.url&&prev.list===config.list&&op!=='providerKey','请重新填写密钥以确认接口地址');
         if(!id)id=run("INSERT INTO model_providers(source,config,enabled) VALUES('web',?,1)",JSON.stringify(config)).lastInsertRowid;

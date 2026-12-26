@@ -77,7 +77,7 @@ export function deployment(db,path,models,kb){
       const fs=statfsSync(dir);free=fs.bavail*fs.bsize;
       backups=files();
     }catch{writable=false;}
-    const health={node:process.versions.node,version:'1.3.6',uptime:Date.now()-started,free,writable,
+    const health={node:process.versions.node,version:'1.3.7',uptime:Date.now()-started,free,writable,
       disk:dir?get('PRAGMA page_count').page_count*get('PRAGMA page_size').page_size:null,
       missingKeys:catalog.providers.filter(p=>p.enabled&&!p.ready).length,models:catalog.models.filter(m=>m.active).length,
       online:models.online(),assigned:assigned.length,protected:!!budget.enabled,locked:policy.locked,uncovered,unsettled,

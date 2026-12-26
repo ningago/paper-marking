@@ -87,7 +87,7 @@ export async function modelsPage(ctx,section='providers'){
       ${table(['服务商','来源','模型数','配置状态','操作'],providers.map(p=>`<tr><td><b>${esc(p.name)}</b>${p.note?`<small>${esc(p.note)}</small>`:''}${p.url?`<small>${esc(p.url)}</small>`:''}</td><td>${p.source==='web'?'网页':p.source==='env'?'环境变量':'本地文件'}</td><td>${models.filter(m=>m.pid===p.id).length}</td>
         <td>${!p.enabled?badge('已停用'):p.pending?badge('待确认','warn'):p.ready?badge('已配置','ok'):badge('缺少密钥','warn')}</td>
         <td>${owner&&p.source==='web'?[action('new',p.id,'添加模型'),p.list?action('discover',p.id,'获取列表'): '',p.pending?action('confirm',p.id,'确认恢复'):'',
-          action('editProvider',p.id,'编辑'),action('key',p.id,'更换密钥'),action('providers/toggle',p.id,p.enabled?'停用':'启用'),action('providers/delete',p.id,'归档')].join(''):action('list',p.id,'查看模型')}</td></tr>`),'暂无服务商')}
+          action('network',p.id,p.fakeIP?'网络 · 代理兼容':'网络'),action('editProvider',p.id,'编辑'),action('key',p.id,'更换密钥'),action('providers/toggle',p.id,p.enabled?'停用':'启用'),action('providers/delete',p.id,'归档')].join(''):action('list',p.id,'查看模型')}</td></tr>`),'暂无服务商')}
       <p>本地 .env 和 GPT_CONFIG 只读。网页配置优先使用任务分配中选定的模型。配置状态不代表已通过测试。</p></section>`);
     bind('#add-provider',()=>providerForm());bind('#assign',()=>go('models','routes'));
   }
@@ -216,6 +216,27 @@ export async function modelsPage(ctx,section='providers'){
     if(op==='new')return modelForm(null,id);
     if(op==='editModel')return modelForm(model(id));
     if(op==='editProvider')return providerForm(provider(id));
+    if(op==='network'){
+      const p=provider(id),path='providers/'+id;
+      modal(`<form id="provider-network" class="model-dialog"><h2>服务商网络</h2>
+        <p>${esc(p.name)} · ${esc(new URL(p.url).origin)}</p>
+        ${tick('fakeIP','启用代理兼容（TUN / Fake-IP）',p.fakeIP)}
+        <p>仅在本机使用可信代理时开启。允许此域名在 HTTPS 443 端口使用代理虚拟地址，仍校验证书。关闭代理后也可直接连接。</p>
+        ${submit('保存网络设置')}
+        <hr><p>用已保存的设置检查连接，不发送密钥、试卷或模型请求。</p>
+        <button type="button" id="probe">检查连接</button><p role="status" id="probe-result"></p></form>`);
+      form('#provider-network',b=>save(path+'/network',{url:p.url,fakeIP:!!b.fakeIP}));
+      bind('#probe',async btn=>{
+        const result=$('#probe-result');
+        if($('#provider-network').elements.fakeIP.checked!==!!p.fakeIP){result.textContent='请先保存设置，再检查连接。';return;}
+        btn.disabled=true;result.textContent='正在检查 HTTPS 连接…';
+        try{
+          const {status}=await call(path+'/probe',{url:p.url,fakeIP:!!p.fakeIP});
+          result.textContent='HTTPS 已连通（HTTP '+status+'）。'+(status>=300&&status<400?'未跟随跳转，请检查接口地址。':'未验证密钥和模型权限。');
+        }catch(e){result.textContent=e.message;}finally{btn.disabled=false;}
+      });
+      return;
+    }
     if(op==='key'){
       modal(`<form id="replace-key"><h2>更换密钥</h2><p>${esc(provider(id).url)}</p>${keyField(true)}${submit('确认更换')}</form>`);
       return form('#replace-key',b=>save('providers/'+id+'/credential',b));

@@ -1,3 +1,4 @@
+import {migrateInbox} from './review-inbox.mjs';
 import {migrateDeployment} from './deploy-schema.mjs';
 import {migrateCosts} from './cost-schema.mjs';
 import {migrateModels} from './model-schema.mjs';
@@ -72,7 +73,8 @@ export function migrate(db,path,legacyDDL,env){
     if(v===130&&path!==':memory:')snapshot(db,path,'pre131');
     if(v===131&&path!==':memory:')snapshot(db,path,'pre132');
     if(v===132&&path!==':memory:')snapshot(db,path,'pre136');
-    if(![130,131,132,136].includes(v))throw Error('用户库版本不兼容，请核对部署包');
+    if(v===136&&path!==':memory:')snapshot(db,path,'pre137');
+    if(![130,131,132,136,137].includes(v))throw Error('用户库版本不兼容，请核对部署包');
   }else{
     const old=!!table('users');
     if(old&&path!==':memory:')snapshot(db,path,'pre130');
@@ -95,6 +97,7 @@ export function migrate(db,path,legacyDDL,env){
   if(!db.prepare('SELECT 1 FROM schema_migrations WHERE version=131').get())migrateModels(db);
   if(!db.prepare('SELECT 1 FROM schema_migrations WHERE version=132').get())migrateCosts(db);
   if(!db.prepare('SELECT 1 FROM schema_migrations WHERE version=136').get())migrateDeployment(db);
+  if(!db.prepare('SELECT 1 FROM schema_migrations WHERE version=137').get())migrateInbox(db);
   db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL');
   if(db.prepare('SELECT initialized FROM system_settings').get()?.initialized!==0&&
     !db.prepare("SELECT 1 FROM users WHERE role='owner' AND status='active'").get())throw Error('超级管理员异常，请停机检查备份或使用本地恢复工具');
